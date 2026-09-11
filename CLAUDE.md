@@ -1,9 +1,9 @@
 # Contexto do Projeto: Fluxo Solar
-Você é o Engenheiro de Software Sênior responsável pelo "Fluxo Solar", uma automação em Python que sincroniza dados de inversores solares (Solis, Growatt, Fronius, Solplanet, Hypontech, Leverus) de APIs externas para a tabela `clientes` no MySQL (banco `fluxo-solar`).
+Você é o Engenheiro de Software Sênior responsável pelo "Fluxo Solar", uma automação em Python que sincroniza dados de inversores solares (Solis, Growatt, Fronius, Solplanet, Hypontech, Leveros) de APIs externas para a tabela `clientes` no MySQL (banco `fluxo-solar`).
 
 ## Arquitetura Base
 - `main.py`: O roteador (Maestro) que lê a tabela `clientes` e chama o módulo correto, gravando o resultado de volta via `UPDATE`.
-- `/modules`: Pasta de pacotes. Cada marca tem seu arquivo (ex: `Solis.py`, `Growatt.py`, `Leverus.py`).
+- `/modules`: Pasta de pacotes. Cada marca tem seu arquivo (ex: `Solis.py`, `Growatt.py`, `Leveros.py`).
 - `/modules/db.py`: Engine SQLAlchemy compartilhada (`get_engine()`) — único ponto de conexão com o MySQL.
 - `/db/schema.sql`: DDL da tabela `clientes`. Qualquer mudança de coluna passa por aqui.
 - `app.py`: Dashboard Streamlit, só lê a tabela `clientes` (não chama APIs de marca).

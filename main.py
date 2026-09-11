@@ -6,7 +6,7 @@ from modules.Growatt import buscar_dados_completos as growatt_buscar, traduzir_s
 from modules.Fronius import buscar_dados_completos as fronius_buscar, traduzir_status as fronius_status
 from modules.Solplanet import buscar_dados_completos as solplanet_buscar, traduzir_status as solplanet_status
 from modules.Hypontech import buscar_dados_completos as hypontech_buscar, traduzir_status as hypontech_status
-from modules.Leverus import buscar_dados_completos as leverus_buscar, traduzir_status as leverus_status
+from modules.Leveros import buscar_dados_completos as leveros_buscar, traduzir_status as leveros_status
 
 SEP = "─" * 50
 
@@ -48,37 +48,55 @@ def main():
     base_fronius = []
     base_solplanet = []
     base_hypontech = []
-    base_leverus = []
+    base_leveros = []
 
     if "solis" in marcas_presentes:
         _log("Conectando ao SolisCloud...")
-        base_solis = solis_buscar()
-        _log(f"Solis: {len(base_solis)} usinas carregadas.")
+        try:
+            base_solis = solis_buscar()
+            _log(f"Solis: {len(base_solis)} usinas carregadas.")
+        except Exception as e:
+            _log(f"[ERRO] Falha ao buscar Solis: {e}")
 
     if "fronius" in marcas_presentes:
         _log("Conectando ao Fronius Solar.web (status + geração por usina)...")
-        base_fronius = fronius_buscar()
-        _log(f"Fronius: {len(base_fronius)} usinas prontas (status, etoday, e_month).")
+        try:
+            base_fronius = fronius_buscar()
+            _log(f"Fronius: {len(base_fronius)} usinas prontas (status, etoday, e_month).")
+        except Exception as e:
+            _log(f"[ERRO] Falha ao buscar Fronius: {e}")
 
     if "solplanet" in marcas_presentes:
         _log("Conectando ao Solplanet...")
-        base_solplanet = solplanet_buscar()
-        _log(f"Solplanet: {len(base_solplanet)} usinas carregadas.")
+        try:
+            base_solplanet = solplanet_buscar()
+            _log(f"Solplanet: {len(base_solplanet)} usinas carregadas.")
+        except Exception as e:
+            _log(f"[ERRO] Falha ao buscar Solplanet: {e}")
 
     if "hypontech" in marcas_presentes:
         _log("Conectando ao Hypontech...")
-        base_hypontech = hypontech_buscar()
-        _log(f"Hypontech: {len(base_hypontech)} usinas carregadas.")
+        try:
+            base_hypontech = hypontech_buscar()
+            _log(f"Hypontech: {len(base_hypontech)} usinas carregadas.")
+        except Exception as e:
+            _log(f"[ERRO] Falha ao buscar Hypontech: {e}")
 
     if "growatt" in marcas_presentes:
         _log("Conectando ao Growatt OpenAPI...")
-        base_growatt = growatt_buscar()
-        _log(f"Growatt: {len(base_growatt)} usinas carregadas.")
+        try:
+            base_growatt = growatt_buscar()
+            _log(f"Growatt: {len(base_growatt)} usinas carregadas.")
+        except Exception as e:
+            _log(f"[ERRO] Falha ao buscar Growatt: {e}")
 
-    if "leverus" in marcas_presentes:
-        _log("Conectando à API Leverus...")
-        base_leverus = leverus_buscar()
-        _log(f"Leverus: {len(base_leverus)} usinas carregadas.")
+    if "leveros" in marcas_presentes:
+        _log("Conectando à API Leveros...")
+        try:
+            base_leveros = leveros_buscar()
+            _log(f"Leveros: {len(base_leveros)} usinas carregadas.")
+        except Exception as e:
+            _log(f"[ERRO] Falha ao buscar Leveros: {e}")
 
     # ── Processamento e salvamento ─────────────────────────────
     print(f"\n{SEP}")
@@ -106,8 +124,8 @@ def main():
                 status, last_update, etoday, e_month = hypontech_status(nome, base_hypontech)
             elif marca == "growatt":
                 status, last_update, etoday, e_month = growatt_status(nome, base_growatt)
-            elif marca == "leverus":
-                status, last_update, etoday, e_month = leverus_status(nome, base_leverus)
+            elif marca == "leveros":
+                status, last_update, etoday, e_month = leveros_status(nome, base_leveros)
             else:
                 status, last_update, etoday, e_month = "Marca não mapeada", "", None, None
 

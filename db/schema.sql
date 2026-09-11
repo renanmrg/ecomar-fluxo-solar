@@ -4,6 +4,9 @@
 CREATE TABLE IF NOT EXISTS clientes (
   id                  INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   nome                VARCHAR(160) NOT NULL,
+  endereco            VARCHAR(200) NULL,
+  numero_endereco     VARCHAR(100) NULL,       -- texto livre: planilha original mistura número de casa, telefone e observações nessa coluna
+  kit                 VARCHAR(200) NULL,
   cidade              VARCHAR(120) NULL,
   marca               VARCHAR(40)  NOT NULL,
   identificador       VARCHAR(80)  NULL,      -- reservado p/ nº de série/id externo por marca, se um dia sair do fuzzy-match

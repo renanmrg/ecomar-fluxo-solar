@@ -26,10 +26,10 @@ O `app.py` (Streamlit) só lê a tabela `clientes` — não faz chamadas às API
 | Fronius     | api.solarweb.com (Solar.web)     | AccessKeyId/Value     | Sim            | Sim            |
 | Solplanet   | aisweicloud.com                  | HMAC-SHA256 + Nonce   | Sim            | Sim            |
 | Hypontech   | api.hypon.cloud                  | Bearer (login/senha)  | Sim            | —              |
-| Leverus     | api-solar.cloudmrg.win:8443      | X-API-Key             | Sim            | Sim            |
+| Leveros     | api-solar.cloudmrg.win:8443      | X-API-Key             | Sim            | Sim            |
 
 > Geração mensal Growatt e Hypontech não são expostas pela respectiva API na versão atual.
-> Leverus é a integração própria: inversores com stick Wi-Fi com firmware customizado que fala RS485 direto com o inversor e publica na `api` (NestJS) própria, hospedada na mesma VPS deste deploy.
+> Leveros é a integração própria: inversores com stick Wi-Fi com firmware customizado que fala RS485 direto com o inversor e publica na `api` (NestJS) própria, hospedada na mesma VPS deste deploy.
 
 **Status padronizados retornados:** `On-line`, `Off-line`, `Alarme`, `Sem dados`, `Não encontrado`
 
@@ -52,7 +52,7 @@ Fluxo-Solar/
 │   ├── Fronius.py         # Integração Fronius Solar.web
 │   ├── Solplanet.py       # Integração Solplanet/Aiswei
 │   ├── Hypontech.py       # Integração Hypontech Cloud
-│   ├── Leverus.py         # Integração Leverus (stick RS485 próprio)
+│   ├── Leveros.py         # Integração Leveros (stick RS485 próprio)
 │   └── utils.py           # Correspondência fuzzy de nomes
 │
 └── tests/
@@ -134,6 +134,6 @@ Acentos, stopwords jurídicas (`ltda`, `me`, `eireli`) e termos genéricos (`usi
 
 - **Fronius** realiza buscas em paralelo com `ThreadPoolExecutor` (20 workers) para minimizar o tempo de coleta de dados por usina.
 - **Solis** usa campos `dayEnergy1` / `monthEnergy1` (sempre em kWh), evitando a normalização para MWh aplicada nos campos sem sufixo em usinas de grande geração.
-- **Leverus**: uma chamada só busca todas as usinas da conta; dados mudam a cada 60s no stick, então sincronizar com mais frequência que isso não traz informação nova.
+- **Leveros**: uma chamada só busca todas as usinas da conta; dados mudam a cada 60s no stick, então sincronizar com mais frequência que isso não traz informação nova.
 - `ultima_atualizacao` é `VARCHAR`, não `DATETIME` — cada marca retorna esse campo num formato de texto diferente (nunca foi normalizado) e nunca foi tratado como data de fato, só exibido.
 - O `main.py` detecta marcas presentes na tabela `clientes` antes de conectar às APIs — marcas ausentes não geram chamadas desnecessárias.

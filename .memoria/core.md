@@ -2,12 +2,12 @@
 
 ---
 
-## [2026-09-09] — Migração de armazenamento: Excel → MySQL + integração Leverus
+## [2026-09-09] — Migração de armazenamento: Excel → MySQL + integração Leveros
 
 **Arquivos alterados:** `main.py`, `app.py`
-**Arquivos criados:** `modules/db.py`, `modules/Leverus.py`, `db/schema.sql`, `requirements.txt`, `.env.example`, `Dockerfile`, `docker-compose.yml`, `.dockerignore`
+**Arquivos criados:** `modules/db.py`, `modules/Leveros.py`, `db/schema.sql`, `requirements.txt`, `.env.example`, `Dockerfile`, `docker-compose.yml`, `.dockerignore`
 
-**Contexto:** o projeto foi unificado com o protótipo `fluxo-solar-leveros` (integração da 6ª marca, Leverus — stick com firmware RS485 próprio publicando numa API própria hospedada na mesma VPS de deploy) e containerizado pra rodar num VPS.
+**Contexto:** o projeto foi unificado com o protótipo `fluxo-solar-leveros` (integração da 6ª marca, Leveros — stick com firmware RS485 próprio publicando numa API própria hospedada na mesma VPS de deploy) e containerizado pra rodar num VPS.
 
 **Problema com o Excel:** `clientes.xlsx` não é versionado (está no `.gitignore`), vive só na máquina de quem roda o script, e não dá pra compartilhar estado entre containers `sync`/`web` sem volume. A VPS de destino já tem um MySQL rodando (usado pela `api` NestJS/Prisma) — decisão do responsável foi migrar `clientes.xlsx` para uma tabela `clientes` nesse mesmo servidor MySQL, em banco **separado** (`fluxo-solar`) do banco da `api` (evita conflito com as migrations do Prisma). O Python conecta direto no MySQL (sem passar pela `api` NestJS) — decisão explícita, ciente do trade-off de dois caminhos de escrita no mesmo servidor.
 
@@ -16,9 +16,25 @@
 - `app.py` não usa mais `pd.read_excel` nem a lógica de `find_col` (adivinhação de coluna) — schema é fixo agora, lê via `pd.read_sql` com a engine de `modules/db.py`.
 - **`ultima_atualizacao` é `VARCHAR`, não `DATETIME`** — cada marca retorna esse campo num formato de texto diferente e incompatível entre si (Solis `"%d/%m/%Y %H:%M"`, Growatt já `"YYYY-MM-DD HH:MM:SS"`, Fronius/Solplanet/Hypontech cru da API). Nunca foi normalizado porque só ia pra uma célula de Excel. Se um dia quiser fazer isso ser um `DATETIME` de verdade, precisa antes padronizar o retorno de **todos** os módulos de marca — não é uma migração trivial de coluna.
 - `etoday`/`e_month`: alguns módulos (Growatt) retornam `""` como sentinela de "sem dado" em vez de `None` — `main.py` normaliza isso antes de gravar nas colunas `DECIMAL` (senão quebra o `INSERT`/`UPDATE`).
-- **Dados reais dos clientes das 5 marcas antigas não foram migrados** — o `clientes.xlsx` de produção não existe em nenhum dos dois repos nem foi encontrado localmente. O schema/tabela foram criados vazios; a carga real depende do dono do Fluxo-Solar original enviar o arquivo. Import script ainda não existe (fica pra quando o arquivo chegar).
+- **Dados reais importados em 2026-09-11** — ver entrada abaixo. Este parágrafo ficou desatualizado (a versão original dizia que o import ainda não existia).
 
 **Não altere a assinatura** `traduzir_status(nome_cliente, lista_X)` nem `buscar_dados_completos()` dos módulos de marca — a migração de storage não mexeu nesse contrato, só em como `main.py`/`app.py` consomem o resultado.
+
+---
+
+## [2026-09-11] — Renomeia Leverus → Leveros, importa base real (778 clientes), corrige bug de locale
+
+**Arquivos alterados:** `main.py`, `modules/Solis.py`, `db/schema.sql`, `.env.example`, `README.md`, `CLAUDE.md`
+**Arquivos criados:** `scripts/import_clientes.py`
+**Arquivo renomeado:** `modules/Leverus.py` → `modules/Leveros.py` (e `.memoria/leverus.md` → `.memoria/leveros.md`)
+
+**Rename Leverus → Leveros:** a planilha real de clientes (recebida do dono do Fluxo-Solar em 2026-09-11) usa `"leveros"` como valor da coluna marca (72 clientes), não `"leverus"` como eu tinha codificado com base no título do doc `API_LEVERUS.md`. Renomeado em todo o código — módulo, `main.py`, variáveis de ambiente (`LEVERUS_*` → `LEVEROS_*`), docs — pra bater com o dado real em vez de exigir alteração na planilha.
+
+**Import da base real:** `clientes.xlsx` do José tem 778 clientes (Fronius 233, Growatt 193, Solplanet 153, Leveros 72, Hypontech 68, Solis 59). Colunas reais: `Nome | ENDEREÇO | numero | Kit | Cidade | Marca inversor` — diferente do que eu tinha assumido no schema original (não existe "identificador"; existem `endereco`, `numero_endereco`, `kit`, adicionados à tabela). **Atenção**: a coluna `numero` da planilha é usada de forma inconsistente por quem preenche — em várias linhas tem telefone/observação em vez de número de endereço (até 45 caracteres). `numero_endereco` e `kit` foram dimensionados `VARCHAR(100)`/`VARCHAR(200)` pra caber o pior caso encontrado nos 778 registros. Import feito via `scripts/import_clientes.py` (idempotente — `DELETE FROM clientes` antes de inserir). **Importante**: rodar o `mysql` CLI com `--default-character-set=utf8mb4` ao importar/exportar SQL com acentos — sem isso, os nomes vêm com mojibake mesmo a tabela sendo `utf8mb4`.
+
+**Bug crítico de locale corrigido:** `modules/Solis.py` chamava `locale.setlocale(locale.LC_TIME, 'en_US.UTF-8')` (com fallback pra `'en_US'`) pra formatar a data GMT exigida pela assinatura HMAC da SolisCloud. A imagem `python:3.12-slim` não tem nenhum locale `en_US` instalado — a chamada (e o fallback) lançavam `locale.Error`, **sem tratamento**, o que derrubava o `main.py` inteiro antes mesmo de processar qualquer cliente de qualquer marca. Corrigido formatando a data manualmente (tabela fixa de nomes de dia/mês em inglês), sem depender de locale do SO — mais robusto pra qualquer imagem minimalista.
+
+**Blindagem do `main.py`:** cada chamada `<marca>_buscar()` na Etapa 1 agora está em `try/except` — uma falha numa marca (crash, timeout, bug) não derruba mais a sincronização das outras. Antes desse fix, o bug do Solis por si só já bastava pra nenhuma das 778 linhas ser processada, mesmo as de marcas sem problema nenhum.
 
 ---
 

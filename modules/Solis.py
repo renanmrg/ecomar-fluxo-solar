@@ -4,7 +4,6 @@ import base64
 import datetime
 import requests
 import json
-import locale
 import os
 from pathlib import Path
 from dotenv import load_dotenv
@@ -17,6 +16,16 @@ API_ID = os.getenv("SOLIS_API_ID")
 API_SECRET = os.getenv("SOLIS_API_SECRET")
 API_URL = "https://www.soliscloud.com:13333"
 
+_WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _http_date_gmt(dt):
+    """Formata a data no padrão exigido pela assinatura HMAC da SolisCloud
+    (RFC 1123 em inglês), sem depender de locale do sistema operacional —
+    containers minimalistas (ex. python:3.12-slim) não têm en_US instalado."""
+    return f"{_WEEKDAYS[dt.weekday()]}, {dt.day:02d} {_MONTHS[dt.month - 1]} {dt.year} {dt.strftime('%H:%M:%S')} GMT"
+
 
 def _fetch_page(page_no):
     resource_path = "/v1/api/userStationList"
@@ -27,13 +36,8 @@ def _fetch_page(page_no):
     md5_hash = hashlib.md5(body.encode('utf-8')).digest()
     content_md5 = base64.b64encode(md5_hash).decode('utf-8')
 
-    try:
-        locale.setlocale(locale.LC_TIME, 'en_US.UTF-8')
-    except:
-        locale.setlocale(locale.LC_TIME, 'en_US')
-
     now = datetime.datetime.now(datetime.timezone.utc)
-    date_gmt = now.strftime("%a, %d %b %Y %H:%M:%S GMT")
+    date_gmt = _http_date_gmt(now)
 
     sign_str = f"POST\n{content_md5}\n{content_type}\n{date_gmt}\n{resource_path}"
     hashed = hmac.new(API_SECRET.encode('utf-8'), sign_str.encode('utf-8'), hashlib.sha1).digest()
