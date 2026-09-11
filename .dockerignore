@@ -1,0 +1,10 @@
+.git
+.env
+ngrok.exe
+tests/
+files/
+.memoria/
+__pycache__/
+*.pyc
+*.xlsx
+MEMORIA_ARCHIVE.bkp

@@ -1,0 +1,12 @@
+.env
+__pycache__/
+clientes.xlsx
+~$*.xlsx
+Thumbs.db
+desktop.ini
+*.zip
+*.json
+# Ignorar planilhas de testes
+tests/*.xlsx
+tests/*.csv
+.venv/

@@ -1,0 +1,149 @@
+from sqlalchemy import text
+
+from modules.db import get_engine
+from modules.Solis import buscar_dados_completos as solis_buscar, traduzir_status as solis_status
+from modules.Growatt import buscar_dados_completos as growatt_buscar, traduzir_status as growatt_status
+from modules.Fronius import buscar_dados_completos as fronius_buscar, traduzir_status as fronius_status
+from modules.Solplanet import buscar_dados_completos as solplanet_buscar, traduzir_status as solplanet_status
+from modules.Hypontech import buscar_dados_completos as hypontech_buscar, traduzir_status as hypontech_status
+from modules.Leverus import buscar_dados_completos as leverus_buscar, traduzir_status as leverus_status
+
+SEP = "─" * 50
+
+
+def _log(mensagem):
+    print(f"  {mensagem}")
+
+
+def main():
+    engine = get_engine()
+
+    # ── Abertura da base ──────────────────────────────────────
+    print(f"\n{SEP}")
+    print("  SINCRONIZADOR DE STATUS DE USINAS")
+    print(SEP)
+
+    try:
+        with engine.connect() as conn:
+            clientes = conn.execute(
+                text("SELECT id, nome, marca FROM clientes")
+            ).mappings().all()
+        _log(f"Base 'fluxo-solar' carregada: {len(clientes)} clientes.")
+    except Exception as e:
+        _log(f"[ERRO] Não foi possível conectar ao MySQL: {e}")
+        return
+
+    # ── Detecção de marcas presentes ─────────────────────────
+    marcas_presentes = {
+        str(c["marca"]).strip().lower() for c in clientes if c["marca"]
+    }
+
+    # ── Sincronização com as APIs ─────────────────────────────
+    print(f"\n{SEP}")
+    print("  ETAPA 1 — Sincronização com APIs")
+    print(SEP)
+
+    base_solis = []
+    base_growatt = []
+    base_fronius = []
+    base_solplanet = []
+    base_hypontech = []
+    base_leverus = []
+
+    if "solis" in marcas_presentes:
+        _log("Conectando ao SolisCloud...")
+        base_solis = solis_buscar()
+        _log(f"Solis: {len(base_solis)} usinas carregadas.")
+
+    if "fronius" in marcas_presentes:
+        _log("Conectando ao Fronius Solar.web (status + geração por usina)...")
+        base_fronius = fronius_buscar()
+        _log(f"Fronius: {len(base_fronius)} usinas prontas (status, etoday, e_month).")
+
+    if "solplanet" in marcas_presentes:
+        _log("Conectando ao Solplanet...")
+        base_solplanet = solplanet_buscar()
+        _log(f"Solplanet: {len(base_solplanet)} usinas carregadas.")
+
+    if "hypontech" in marcas_presentes:
+        _log("Conectando ao Hypontech...")
+        base_hypontech = hypontech_buscar()
+        _log(f"Hypontech: {len(base_hypontech)} usinas carregadas.")
+
+    if "growatt" in marcas_presentes:
+        _log("Conectando ao Growatt OpenAPI...")
+        base_growatt = growatt_buscar()
+        _log(f"Growatt: {len(base_growatt)} usinas carregadas.")
+
+    if "leverus" in marcas_presentes:
+        _log("Conectando à API Leverus...")
+        base_leverus = leverus_buscar()
+        _log(f"Leverus: {len(base_leverus)} usinas carregadas.")
+
+    # ── Processamento e salvamento ─────────────────────────────
+    print(f"\n{SEP}")
+    print("  ETAPA 2 — Processamento e salvamento")
+    print(SEP)
+
+    total_linhas = len(clientes)
+    processados = 0
+
+    with engine.begin() as conn:
+        for cliente in clientes:
+            nome = cliente["nome"]
+            marca = str(cliente["marca"] or "").strip().lower()
+
+            if not nome or not marca:
+                continue
+
+            if marca == "solis":
+                status, last_update, etoday, e_month = solis_status(nome, base_solis)
+            elif marca == "fronius":
+                status, last_update, etoday, e_month = fronius_status(nome, base_fronius)
+            elif marca == "solplanet":
+                status, last_update, etoday, e_month = solplanet_status(nome, base_solplanet)
+            elif marca == "hypontech":
+                status, last_update, etoday, e_month = hypontech_status(nome, base_hypontech)
+            elif marca == "growatt":
+                status, last_update, etoday, e_month = growatt_status(nome, base_growatt)
+            elif marca == "leverus":
+                status, last_update, etoday, e_month = leverus_status(nome, base_leverus)
+            else:
+                status, last_update, etoday, e_month = "Marca não mapeada", "", None, None
+
+            # Alguns módulos (ex. Growatt) usam "" como sentinela de "sem dado"
+            # em vez de None — normaliza pra não quebrar as colunas DECIMAL.
+            etoday_db = None if etoday in (None, "") else etoday
+            e_month_db = None if e_month in (None, "") else e_month
+
+            try:
+                conn.execute(
+                    text(
+                        """
+                        UPDATE clientes
+                        SET status = :status,
+                            ultima_atualizacao = :ultima_atualizacao,
+                            geracao_hoje_kwh = :etoday,
+                            geracao_mensal_kwh = :e_month,
+                            updated_at = NOW()
+                        WHERE id = :id
+                        """
+                    ),
+                    {
+                        "status": status,
+                        "ultima_atualizacao": last_update or None,
+                        "etoday": etoday_db,
+                        "e_month": e_month_db,
+                        "id": cliente["id"],
+                    },
+                )
+                processados += 1
+            except Exception as e:
+                _log(f"[ERRO] Cliente '{nome}' (id={cliente['id']}): {e}")
+
+    _log(f"{processados}/{total_linhas} clientes processados.")
+    print(f"\n{SEP}\n")
+
+
+if __name__ == "__main__":
+    main()

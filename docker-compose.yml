@@ -1,0 +1,15 @@
+services:
+  sync:
+    build: .
+    env_file: .env
+    restart: unless-stopped
+    command: >
+      sh -c "while true; do python main.py; sleep ${SYNC_INTERVAL_SECONDS:-300}; done"
+
+  web:
+    build: .
+    env_file: .env
+    restart: unless-stopped
+    ports:
+      - "8501:8501"
+    command: streamlit run app.py --server.port 8501 --server.address 0.0.0.0
