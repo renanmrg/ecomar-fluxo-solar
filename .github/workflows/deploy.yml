@@ -1,43 +1,34 @@
-name: Build and Deploy
+name: Deploy ecomar-fluxo-solar
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
 
 jobs:
-  build-and-push:
+  deploy:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Log in to registry
-        uses: docker/login-action@v3
-        with:
-          registry: registry.corefy.pro:8443
-          username: ${{ secrets.REGISTRY_USERNAME }}
-          password: ${{ secrets.REGISTRY_PASSWORD }}
+      - name: Login no Registry
+        run: echo "${{ secrets.REGISTRY_PASSWORD }}" | docker login registry.corefy.pro:8443 -u "${{ secrets.REGISTRY_USERNAME }}" --password-stdin
 
-      - name: Build and push image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: true
-          tags: |
-            registry.corefy.pro:8443/ecomar-fluxo-solar:latest
-            registry.corefy.pro:8443/ecomar-fluxo-solar:${{ github.sha }}
+      - name: Build da imagem
+        run: docker build -t registry.corefy.pro:8443/ecomar-fluxo-solar:latest .
 
-  deploy:
-    needs: build-and-push
-    runs-on: ubuntu-latest
-    steps:
-      - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          script: |
-            cd ~/ecomar-fluxo-solar
-            docker compose pull
-            docker compose up -d
+      - name: Push pro Registry
+        run: docker push registry.corefy.pro:8443/ecomar-fluxo-solar:latest
+
+      - name: Deploy na VPS
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H ${{ secrets.VPS_HOST }} >> ~/.ssh/known_hosts
+          ssh ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+            cd ~/ecomar-fluxo-solar &&
+            docker compose pull &&
+            docker compose up -d --force-recreate
+          "
