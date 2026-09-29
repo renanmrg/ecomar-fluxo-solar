@@ -18,22 +18,8 @@ services:
     image: registry.corefy.pro:8443/ecomar-fluxo-solar:latest
     env_file: .env
     restart: unless-stopped
-    networks:
-      - solarfy_default
-    expose:
-      - "8501"
-    command: streamlit run app.py --server.port 8501 --server.address 0.0.0.0
-
-  nginx:
-    image: nginx:alpine
-    restart: unless-stopped
     ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./.htpasswd:/etc/nginx/.htpasswd:ro
+      - "8501:8501"
     networks:
       - solarfy_default
-    depends_on:
-      - web
+    command: streamlit run app.py --server.port 8501 --server.address 0.0.0.0

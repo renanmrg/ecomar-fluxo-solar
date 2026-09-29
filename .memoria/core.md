@@ -2,6 +2,20 @@
 
 ---
 
+## [2026-09-29] — Login movido para dentro do Streamlit (nginx removido)
+
+**Arquivos criados:** `modules/auth.py`, `scripts/gerar_senha.py`, `usuarios.toml`
+**Arquivos alterados:** `app.py`, `requirements.txt` (+bcrypt), `docker-compose.yml`, `.gitignore`, `README.md`
+**Arquivo removido:** `nginx.conf`
+
+**Problema:** o Basic Auth via nginx (commit 5f98fde) nunca entrou em produção. O deploy só roda `docker compose pull && up` na VPS, sem enviar `docker-compose.yml`/`nginx.conf`, e o `.htpasswd` era gitignored. A configuração da VPS não é responsabilidade de quem mantém este repo.
+
+**Solução:** autenticação dentro do `app.py`, que chega à VPS pela própria imagem Docker. `exigir_login()` roda antes de qualquer leitura do banco e chama `st.stop()` sem sessão autenticada. Os usuários ficam em `usuarios.toml` (repo privado, só hashes bcrypt) e são gerenciados com `scripts/gerar_senha.py`. Senha errada tem atraso fixo de 1,5s. `docker-compose.yml` voltou a publicar `8501:8501` (igual ao que roda na VPS).
+
+**Limitações:** a sessão vale por aba do navegador (recarregar a página pede login de novo). Sem HTTPS, a senha trafega em texto.
+
+---
+
 ## [2026-09-09] — Migração de armazenamento: Excel → MySQL + integração Leveros
 
 **Arquivos alterados:** `main.py`, `app.py`

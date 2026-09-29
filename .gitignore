@@ -10,6 +10,3 @@ desktop.ini
 tests/*.xlsx
 tests/*.csv
 .venv/
-NGINX_AUTH.md
-# Credenciais do Basic Auth do nginx (contém hash da senha)
-.htpasswd

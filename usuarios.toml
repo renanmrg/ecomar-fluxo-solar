@@ -1,0 +1,6 @@
+# Usuários do login do dashboard (app.py).
+# NÃO edite à mão: use `python scripts/gerar_senha.py <usuario>`.
+# Valores são hashes bcrypt, não senhas.
+
+[usuarios]
+admin = "$2b$12$C9mcM/.PHdgX/APo/FqB6ueUGBvzvpDfa/sjxoZuSFjgVoR8YBqXu"

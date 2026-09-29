@@ -3,6 +3,7 @@ import unicodedata
 import pandas as pd
 import streamlit as st
 
+from modules.auth import botao_sair, exigir_login
 from modules.db import get_engine
 
 st.set_page_config(
@@ -139,6 +140,7 @@ def normalize(text: str) -> str:
 
 def main():
     inject_css()
+    exigir_login()
 
     try:
         df = load_data()
@@ -152,13 +154,15 @@ def main():
     col_nome = "Nome"
 
     # ── Título ────────────────────────────────────────────────────────────────
-    header_col, refresh_col = st.columns([9, 1])
+    header_col, refresh_col, sair_col = st.columns([8, 1, 1])
     with header_col:
         st.markdown("## ☀️ Fluxo Solar")
     with refresh_col:
         if st.button("🔄 Atualizar"):
             load_data.clear()
             st.rerun()
+    with sair_col:
+        botao_sair()
 
     # Placeholder para métricas (calculadas após filtros)
     metrics_placeholder = st.empty()

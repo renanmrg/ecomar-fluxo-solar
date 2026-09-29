@@ -116,6 +116,17 @@ Isso sobe dois serviços:
 
 O MySQL **não** é criado pelo compose — é o mesmo servidor MySQL que já roda a `api` na VPS, só com um banco (`fluxo-solar`) e usuário dedicados. Rode `db/schema.sql` nele antes do primeiro `docker compose up`.
 
+### Login do dashboard
+
+O dashboard pede usuário e senha (`modules/auth.py`). Os usuários ficam em `usuarios.toml`, versionado, e o arquivo guarda **só hashes bcrypt**, nunca a senha. Para gerenciar, rode no seu computador:
+
+```bash
+python scripts/gerar_senha.py admin            # cria o usuário ou troca a senha (pede a senha no terminal)
+python scripts/gerar_senha.py maria --remover  # remove um usuário
+```
+
+Depois faça commit e push do `usuarios.toml`. O deploy automático publica a mudança, sem precisar mexer na VPS.
+
 ---
 
 ## Correspondência de nomes
