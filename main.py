@@ -7,6 +7,7 @@ from modules.Fronius import buscar_dados_completos as fronius_buscar, traduzir_s
 from modules.Solplanet import buscar_dados_completos as solplanet_buscar, traduzir_status as solplanet_status
 from modules.Hypontech import buscar_dados_completos as hypontech_buscar, traduzir_status as hypontech_status
 from modules.Leveros import buscar_dados_completos as leveros_buscar, traduzir_status as leveros_status
+from modules.Canadian import buscar_dados_completos as canadian_buscar, traduzir_status as canadian_status
 
 SEP = "─" * 50
 
@@ -49,6 +50,7 @@ def main():
     base_solplanet = []
     base_hypontech = []
     base_leveros = []
+    base_canadian = []
 
     if "solis" in marcas_presentes:
         _log("Conectando ao SolisCloud...")
@@ -98,6 +100,14 @@ def main():
         except Exception as e:
             _log(f"[ERRO] Falha ao buscar Leveros: {e}")
 
+    if "canadian" in marcas_presentes:
+        _log("Conectando à Smart Energy Platform (Canadian)...")
+        try:
+            base_canadian = canadian_buscar()
+            _log(f"Canadian: {len(base_canadian)} usinas carregadas.")
+        except Exception as e:
+            _log(f"[ERRO] Falha ao buscar Canadian: {e}")
+
     # ── Processamento e salvamento ─────────────────────────────
     print(f"\n{SEP}")
     print("  ETAPA 2 — Processamento e salvamento")
@@ -126,6 +136,8 @@ def main():
                 status, last_update, etoday, e_month = growatt_status(nome, base_growatt)
             elif marca == "leveros":
                 status, last_update, etoday, e_month = leveros_status(nome, base_leveros)
+            elif marca == "canadian":
+                status, last_update, etoday, e_month = canadian_status(nome, base_canadian)
             else:
                 status, last_update, etoday, e_month = "Marca não mapeada", "", None, None
 

@@ -27,8 +27,9 @@ O `app.py` (Streamlit) só lê a tabela `clientes` — não faz chamadas às API
 | Solplanet   | aisweicloud.com                  | HMAC-SHA256 + Nonce   | Sim            | Sim            |
 | Hypontech   | api.hypon.cloud                  | Bearer (login/senha)  | Sim            | —              |
 | Leveros     | api-solar.cloudmrg.win:8443      | X-API-Key             | Sim            | Sim            |
+| Canadian    | sep-api.csisolar.com             | appId/appSecret→Bearer| Sim            | —              |
 
-> Geração mensal Growatt e Hypontech não são expostas pela respectiva API na versão atual.
+> Geração mensal Growatt, Hypontech e Canadian não são expostas pela respectiva API na versão atual.
 > Leveros é a integração própria: inversores com stick Wi-Fi com firmware customizado que fala RS485 direto com o inversor e publica na `api` (NestJS) própria, hospedada na mesma VPS deste deploy.
 
 **Status padronizados retornados:** `On-line`, `Off-line`, `Alarme`, `Sem dados`, `Não encontrado`
@@ -53,6 +54,7 @@ Fluxo-Solar/
 │   ├── Solplanet.py       # Integração Solplanet/Aiswei
 │   ├── Hypontech.py       # Integração Hypontech Cloud
 │   ├── Leveros.py         # Integração Leveros (stick RS485 próprio)
+│   ├── Canadian.py        # Integração Canadian Solar (Smart Energy Platform)
 │   └── utils.py           # Correspondência fuzzy de nomes
 │
 └── tests/
